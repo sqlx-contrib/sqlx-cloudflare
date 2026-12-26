@@ -62,20 +62,30 @@ impl sqlx_core::error::DatabaseError for DatabaseError {
 }
 
 /// The result code at the end of a message: the `extended:` one if there
-/// is one, else the last `SQLITE_*` word.
+/// is one, else a trailing `SQLITE_*` code.
 fn code(message: &str) -> Option<&str> {
     let is_code_char = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_';
 
     if let Some((_, rest)) = message.rsplit_once("(extended: ") {
         let end = rest.find(|c| !is_code_char(c)).unwrap_or(rest.len());
-        if end > 0 {
-            return Some(&rest[..end]);
+        let candidate = &rest[..end];
+        if candidate.starts_with("SQLITE_") {
+            return Some(candidate);
         }
     }
 
-    let start = message.rfind("SQLITE_")?;
-    let rest = &message[start..];
-    Some(&rest[..rest.find(|c| !is_code_char(c)).unwrap_or(rest.len())])
+    let trimmed = message.trim_end();
+    let start = trimmed.rfind("SQLITE_")?;
+    let rest = &trimmed[start..];
+    let end = rest.find(|c| !is_code_char(c)).unwrap_or(rest.len());
+    // Only treat the match as a SQLite result code when it sits at the end of
+    // the message (optionally followed by closing punctuation), not arbitrary
+    // user data in the middle of an error string.
+    let trailing = &rest[end..];
+    if trailing.is_empty() || trailing.chars().all(|c| matches!(c, ')' | '.' | ':' | ' ')) {
+        return Some(&rest[..end]);
+    }
+    None
 }
 
 /// The kind of error a message means.
@@ -189,5 +199,12 @@ mod tests {
             kind("D1_ERROR: no such table: users: SQLITE_ERROR"),
             ErrorKind::Other
         ));
+    }
+
+    #[test]
+    fn ignores_sqlite_prefix_embedded_in_user_data() {
+        let error = DatabaseError::new("failed while inserting SQLITE_FAKE into notes".to_owned());
+        assert_eq!(error.code(), None);
+        assert!(matches!(error.kind(), ErrorKind::Other));
     }
 }
