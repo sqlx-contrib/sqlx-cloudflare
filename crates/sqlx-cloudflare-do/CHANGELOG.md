@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.2](https://github.com/sqlx-contrib/sqlx-cloudflare/compare/sqlx-cloudflare-do-v0.3.1...sqlx-cloudflare-do-v0.3.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* align CI/hygiene and resolve P0 bugs ([#44](https://github.com/sqlx-contrib/sqlx-cloudflare/issues/44)) ([36391d9](https://github.com/sqlx-contrib/sqlx-cloudflare/commit/36391d9d3c5561d1395169792bcffaad9203bedd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * sqlx-cloudflare-core bumped from 0.2.0 to 0.2.1
+
 ## [0.3.1](https://github.com/sqlx-contrib/sqlx-cloudflare/compare/sqlx-cloudflare-do-v0.3.0...sqlx-cloudflare-do-v0.3.1) (2026-11-19)
 
 
