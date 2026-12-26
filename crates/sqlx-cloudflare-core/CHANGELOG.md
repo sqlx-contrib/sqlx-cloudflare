@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/sqlx-contrib/sqlx-cloudflare/compare/sqlx-cloudflare-core-v0.2.0...sqlx-cloudflare-core-v0.2.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* align CI/hygiene and resolve P0 bugs ([#44](https://github.com/sqlx-contrib/sqlx-cloudflare/issues/44)) ([36391d9](https://github.com/sqlx-contrib/sqlx-cloudflare/commit/36391d9d3c5561d1395169792bcffaad9203bedd))
+
 ## [0.2.0](https://github.com/sqlx-contrib/sqlx-cloudflare/compare/sqlx-cloudflare-core-v0.1.0...sqlx-cloudflare-core-v0.2.0) (2026-10-01)
 
 
