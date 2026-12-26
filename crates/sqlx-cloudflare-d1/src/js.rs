@@ -206,18 +206,27 @@ fn query_result(result: &D1ResultSys) -> Result<D1QueryResult, Error> {
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "D1's counts are whole, non-negative and far below 2^53"
+    clippy::cast_precision_loss,
+    reason = "bounds check clamps to finite non-negative safe integers"
 )]
 fn whole_number_u64(value: f64) -> u64 {
-    value as u64
+    if !value.is_finite() || value <= 0.0 {
+        return 0;
+    }
+    value.min(sqlx_cloudflare_core::MAX_SAFE_INTEGER as f64) as u64
 }
 
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "a rowid D1 reports is a whole number it could represent exactly"
+    clippy::cast_precision_loss,
+    reason = "bounds check clamps to finite safe integers"
 )]
 fn whole_number_i64(value: f64) -> i64 {
-    value as i64
+    if !value.is_finite() {
+        return 0;
+    }
+    let limit = sqlx_cloudflare_core::MAX_SAFE_INTEGER as f64;
+    value.clamp(-limit, limit) as i64
 }
 
 fn array(value: JsValue) -> Result<Array, Error> {
@@ -228,4 +237,22 @@ fn array(value: JsValue) -> Result<Array, Error> {
 
 fn protocol_error(error: &JsValue) -> Error {
     Error::Protocol(format!("unexpected response from D1: {error:?}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{whole_number_i64, whole_number_u64};
+
+    #[test]
+    fn whole_number_conversions_guard_non_finite_and_out_of_range_values() {
+        assert_eq!(whole_number_u64(f64::NAN), 0);
+        assert_eq!(whole_number_u64(f64::INFINITY), 0);
+        assert_eq!(whole_number_u64(-5.0), 0);
+        assert_eq!(whole_number_u64(42.0), 42);
+
+        assert_eq!(whole_number_i64(f64::NAN), 0);
+        assert_eq!(whole_number_i64(f64::NEG_INFINITY), 0);
+        assert_eq!(whole_number_i64(-7.0), -7);
+        assert_eq!(whole_number_i64(42.0), 42);
+    }
 }

@@ -23,6 +23,13 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: ralch
+          # Read only: this repository fetches what the repositories it depends on push.
+          skipPush: true
+
 
       # wasm32-unknown-unknown from day one: the crates only run there, and a
       # dependency that pulls in a socket, a runtime or a C library breaks that
@@ -94,6 +101,13 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: ralch
+          # Read only: this repository fetches what the repositories it depends on push.
+          skipPush: true
 
 
       - name: Authenticate with Crates.io

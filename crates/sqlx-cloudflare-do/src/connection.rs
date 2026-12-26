@@ -127,7 +127,24 @@ impl Connection for DoConnection {
 /// does -- and a field can be added without breaking anyone.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct DoConnectOptions;
+pub struct DoConnectOptions {
+    log_statements: LevelFilter,
+    log_slow_statements: (LevelFilter, Duration),
+}
+
+impl DoConnectOptions {
+    /// The configured statement log level.
+    #[must_use]
+    pub fn statement_log_level(&self) -> LevelFilter {
+        self.log_statements
+    }
+
+    /// The configured slow-statement log level and duration threshold.
+    #[must_use]
+    pub fn slow_statement_log_settings(&self) -> (LevelFilter, Duration) {
+        self.log_slow_statements
+    }
+}
 
 impl FromStr for DoConnectOptions {
     type Err = Error;
@@ -143,7 +160,10 @@ impl ConnectOptions for DoConnectOptions {
 
     fn from_url(url: &Url) -> Result<Self, Error> {
         if url.scheme() == "do" {
-            Ok(Self)
+            Ok(Self {
+                log_statements: LevelFilter::Debug,
+                log_slow_statements: (LevelFilter::Warn, Duration::from_secs(1)),
+            })
         } else {
             Err(Error::Configuration(
                 format!("expected a `do://` URL, got scheme `{}`", url.scheme()).into(),
@@ -163,12 +183,13 @@ impl ConnectOptions for DoConnectOptions {
         )))
     }
 
-    // No statement logging yet, so there is nothing for these to configure.
-    fn log_statements(self, _level: LevelFilter) -> Self {
+    fn log_statements(mut self, level: LevelFilter) -> Self {
+        self.log_statements = level;
         self
     }
 
-    fn log_slow_statements(self, _level: LevelFilter, _duration: Duration) -> Self {
+    fn log_slow_statements(mut self, level: LevelFilter, duration: Duration) -> Self {
+        self.log_slow_statements = (level, duration);
         self
     }
 }
@@ -189,5 +210,23 @@ mod tests {
     fn rejects_other_schemes() {
         assert!("sqlite://db".parse::<DoConnectOptions>().is_err());
         assert!("d1://DB".parse::<DoConnectOptions>().is_err());
+    }
+
+    #[test]
+    fn records_statement_log_options() {
+        use std::time::Duration;
+
+        use log::LevelFilter;
+
+        let options = "do://"
+            .parse::<DoConnectOptions>()
+            .unwrap()
+            .log_statements(LevelFilter::Trace)
+            .log_slow_statements(LevelFilter::Warn, Duration::from_millis(500));
+        assert_eq!(options.statement_log_level(), LevelFilter::Trace);
+        assert_eq!(
+            options.slow_statement_log_settings(),
+            (LevelFilter::Warn, Duration::from_millis(500))
+        );
     }
 }
